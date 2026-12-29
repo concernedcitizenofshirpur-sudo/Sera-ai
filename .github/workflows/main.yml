@@ -31,13 +31,48 @@ jobs:
         with:
           gradle-version: "8.10.2"
 
-      - name: Build Sera AI Debug APK
-        run: gradle assembleDebug --no-daemon --stacktrace
+      - name: Locate project and build Sera AI Debug APK
+        shell: bash
+        run: |
+          set -e
+          echo "=== Repo root ==="
+          ls -la
+
+          SETTINGS_FILE="$(find . -maxdepth 4 -name 'settings.gradle.kts' -not -path './.git/*' -print -quit)"
+
+          if [ -z "$SETTINGS_FILE" ]; then
+            ZIP_FILE="$(find . -maxdepth 3 -name '*.zip' -not -path './.git/*' -print -quit)"
+            if [ -n "$ZIP_FILE" ]; then
+              echo "Found zip file: $ZIP_FILE — extracting automatically..."
+              rm -rf _extracted && mkdir -p _extracted
+              unzip -oq "$ZIP_FILE" -d _extracted
+              SETTINGS_FILE="$(find _extracted -maxdepth 4 -name 'settings.gradle.kts' -print -quit)"
+            fi
+          fi
+
+          if [ -z "$SETTINGS_FILE" ]; then
+            echo "::error::Could not find settings.gradle.kts in the repo or inside any .zip file."
+            echo "=== All files found ==="
+            find . -maxdepth 4 -not -path './.git/*'
+            exit 1
+          fi
+
+          PROJECT_DIR="$(dirname "$SETTINGS_FILE")"
+          echo "Building Gradle project in: $PROJECT_DIR"
+          cd "$PROJECT_DIR"
+          gradle assembleDebug --no-daemon --stacktrace
 
       - name: Rename APK to Sera-AI.apk
+        shell: bash
         run: |
+          set -e
+          APK_PATH="$(find . -name 'app-debug.apk' -path '*/build/outputs/apk/debug/*' -print -quit)"
+          if [ -z "$APK_PATH" ]; then
+            echo "::error::app-debug.apk was not found after build."
+            exit 1
+          fi
           mkdir -p out
-          cp app/build/outputs/apk/debug/app-debug.apk out/Sera-AI.apk
+          cp "$APK_PATH" out/Sera-AI.apk
           ls -lh out/Sera-AI.apk
 
       - name: Upload Sera AI APK
