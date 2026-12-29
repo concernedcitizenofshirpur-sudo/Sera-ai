@@ -1,0 +1,37 @@
+name: Build Sera AI APK
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Android SDK 34
+        uses: android-actions/setup-android@v3
+
+      - name: Install platform 34 and build-tools 34.0.0
+        run: |
+          sdkmanager "platforms;android-34" "build-tools;34.0.0"
+
+      - name: Build and sign SeraAI.apk
+        run: |
+          chmod +x build.sh
+          ./build.sh
+
+      - name: Upload SeraAI.apk
+        uses: actions/upload-artifact@v4
+        with:
+          name: SeraAI-APK
+          path: SeraAI.apk
