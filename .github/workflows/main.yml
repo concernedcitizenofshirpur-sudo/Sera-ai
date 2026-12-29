@@ -18,12 +18,11 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: Set up Android SDK 34
-        uses: android-actions/setup-android@v3
-
-      - name: Install platform 34 and build-tools 34.0.0
+      - name: Install Android SDK 34 and build-tools 34.0.0
         run: |
-          sdkmanager "platforms;android-34" "build-tools;34.0.0"
+          SDK_DIR="${ANDROID_SDK_ROOT:-$ANDROID_HOME}"
+          yes | "$SDK_DIR/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null
+          "$SDK_DIR/cmdline-tools/latest/bin/sdkmanager" "platforms;android-34" "build-tools;34.0.0"
 
       - name: Build and sign SeraAI.apk
         run: |
